@@ -66,7 +66,7 @@ const SPIN = ['|', '/', '-', '\\']
 
 /** live events; rows enter from the top with a spring */
 export function LiveStream({ tenant }: { tenant: string }) {
-  const { data, error } = useApi<Live>(`/api/live?tenant=${encodeURIComponent(tenant)}`, 5000)
+  const { data, error } = useApi<Live>(`/api/live?tenant=${encodeURIComponent(tenant)}`, 15_000)
   const [frame, setFrame] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setFrame((f) => (f + 1) % SPIN.length), 1000)

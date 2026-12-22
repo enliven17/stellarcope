@@ -60,11 +60,18 @@ export function useApi<T>(url: string | null, refreshMs = 0) {
         if (alive && [401,403,404].includes(status ?? 0) && /^\/api\/(stats|live|seals|proof)(?:\?|$)/.test(url)) window.dispatchEvent(new Event('stellarcope:pilot-access-denied'))
         if (alive) setState((previous) => ({ url, data: [401,403,404].includes(status ?? 0) ? null : previous.url === url ? previous.data : null, error: (err as Error).message, loading: false, status, updatedAt: previous.url === url ? previous.updatedAt : null }))
       } finally {
-        if (alive && refreshMs) timer = window.setTimeout(load, refreshMs)
+        if (alive && refreshMs) timer = window.setTimeout(next, refreshMs)
       }
     }
+    // A background tab stops polling and catches up when it is visible again.
+    const resume = () => {
+      if (document.hidden) return
+      document.removeEventListener('visibilitychange', resume)
+      void load()
+    }
+    const next = () => (document.hidden ? document.addEventListener('visibilitychange', resume) : void load())
     void load()
-    return () => { alive = false; controller.abort(); clearTimeout(timer) }
+    return () => { alive = false; controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', resume) }
   }, [url, refreshMs])
 
   return state.url === url ? state : { data: null, error: null, loading: true, status: null, updatedAt: null }
